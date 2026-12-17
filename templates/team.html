@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import avatar %}
+{% block title %}تیم{% endblock %}
+{% block content %}
+<div class="main-head"><h2>تیم</h2><span class="muted">{{ people|length|fa }} نفر در بردهای شما</span></div>
+<div class="team-grid">
+{% for p in people %}
+  <section class="panel person">
+    <div class="who">{{ avatar(p.name,p.id,'lg') }}<div><b>{{ p.name }}</b>{% if p.role=='admin' %} <span class="badge p-med">مدیر کل</span>{% endif %}<small class="muted" style="display:block" dir="ltr" >{{ p.email }}</small></div></div>
+    <div class="stats"><span><b>{{ p.open|fa }}</b> در جریان</span><span><b>{{ p.done|fa }}</b> انجام‌شده</span></div>
+    <div class="chips">{% for b in p.boards %}<a class="chip static" href="{{ url_for('board',board_id=b.id) }}">🗂 {{ b.title }}{% if b.manager %} ★{% endif %}</a>{% endfor %}</div>
+  </section>
+{% else %}<div class="empty">هنوز عضوی ندارید؛ از داخل یک برد دعوت کنید.</div>{% endfor %}
+</div>
+{% endblock %}

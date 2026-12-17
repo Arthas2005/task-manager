@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}تنظیمات{% endblock %}
+{% block content %}
+<div class="main-head"><h2>تنظیمات</h2></div>
+<div class="settings-grid">
+<section class="panel"><h3>پروفایل</h3>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="profile">
+    <div class="field"><label class="lbl">نام</label><input class="input" name="name" value="{{ user['name'] }}" required></div>
+    <div class="field"><label class="lbl">ایمیل</label><input class="input" type="email" name="email" value="{{ user['email'] }}" dir="ltr" required></div>
+    <button class="btn">ذخیره پروفایل</button></form></section>
+<section class="panel"><h3>تغییر رمز عبور</h3>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
+    <div class="field"><label class="lbl">رمز فعلی</label><input class="input" type="password" name="current" dir="ltr" required></div>
+    <div class="field"><label class="lbl">رمز جدید (حداقل ۶ کاراکتر)</label><input class="input" type="password" name="new" dir="ltr" minlength="6" required></div>
+    <div class="field"><label class="lbl">تکرار رمز جدید</label><input class="input" type="password" name="confirm" dir="ltr" minlength="6" required></div>
+    <button class="btn">تغییر رمز</button></form></section>
+<section class="panel"><h3>ظاهر</h3><p class="muted">انتخاب شما فقط روی همین مرورگر ذخیره می‌شود.</p>
+  <div class="seg" id="theme-seg"><button class="chip" data-theme-set="light">☀️ روشن</button><button class="chip" data-theme-set="dark">🌙 تاریک</button><button class="chip" data-theme-set="auto">🖥 خودکار</button></div></section>
+<section class="panel"><h3>حساب</h3><p class="muted">نقش شما در سایت: <b>{{ 'مدیر کل' if user['role']=='admin' else 'کاربر عادی' }}</b></p><p class="muted">تاریخ‌ها به‌صورت شمسی نمایش داده می‌شوند.</p></section>
+</div>
+{% endblock %}

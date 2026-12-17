@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}تسک‌بورد{% endblock %} · تسک‌بورد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}?v=4">
+<script>(function(){try{var t=localStorage.getItem('theme')||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='light')document.documentElement.dataset.theme='light'}catch(e){}})()</script>
+</head>
+<body data-csrf="{{ csrf_token() }}">
+{% from '_macros.html' import avatar, notif_icon %}
+{% if user %}
+<div class="topbar"><button class="icon-btn" id="menu-btn" aria-label="منو">☰</button><strong>تسک‌بورد</strong>{% if notification_count %}<span class="count">{{ notification_count|fa }}</span>{% endif %}</div>
+<div class="sb-backdrop" id="sb-backdrop"></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-top"><div class="logo sm">✓</div><strong>تسک‌بورد</strong></div>
+    <a class="sb-profile" href="{{ url_for('settings') }}">
+      {{ avatar(user['name'],user['id']) }}
+      <div style="flex:1;min-width:0"><div class="name">{{ user['name'] }}</div><small class="muted">{{ user['email'] }}</small></div>
+    </a>
+    <div class="sb-actions">
+      <button class="icon-btn" id="bell" title="اعلان‌ها" aria-label="اعلان‌ها">🔔{% if notification_count %}<span class="dot"></span>{% endif %}</button>
+      <button class="icon-btn" id="theme-btn" title="تغییر حالت تاریک/روشن" aria-label="تم">🌙</button>
+    </div>
+    <div class="sb-scroll">
+      <div class="nav-title">ناوبری</div>
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint=='dashboard' }}">🏠 داشبورد</a>
+        <a href="{{ url_for('calendar_view') }}" class="{{ 'on' if request.endpoint=='calendar_view' }}">📅 تقویم</a>
+        <a href="{{ url_for('team') }}" class="{{ 'on' if request.endpoint=='team' }}">👥 تیم</a>
+        <a href="{{ url_for('settings') }}" class="{{ 'on' if request.endpoint=='settings' }}">⚙️ تنظیمات</a>
+        {% if is_admin %}<a href="{{ url_for('admin') }}" class="{{ 'on' if request.endpoint=='admin' }}">🛡 مدیریت سایت</a>{% endif %}
+      </nav>
+      {% if sidebar_boards %}
+      <div class="nav-title">تخته‌های من</div>
+      <nav class="nav">{% for sb in sidebar_boards %}<a href="{{ url_for('board',board_id=sb.id) }}" class="{{ 'on' if request.view_args and request.view_args.get('board_id')==sb.id }}">🗂 {{ sb.title }}</a>{% endfor %}</nav>
+      {% endif %}
+    </div>
+    <form method="post" action="{{ url_for('logout') }}" class="sb-foot"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm" style="width:100%">خروج از حساب</button></form>
+    <div class="notif" id="notif">
+      <div class="notif-head"><span>اعلان‌ها</span><small class="muted" style="font-weight:400">{% if notification_count %}{{ notification_count|fa }} مورد جدید{% else %}همه خوانده شده{% endif %}</small></div>
+      {% for n in recent_notifications %}
+      <a class="notif-item {{ 'unseen' if not n['seen'] }}" href="{{ url_for('notification_go',nid=n['id']) }}">{{ notif_icon(n['kind']) }}<div><b>{{ n['title'] or n['message'] }}</b>{% if n['title'] %}<small>{{ n['message'] }}</small>{% endif %}<small>{{ n['created_at']|ago }}</small></div></a>
+      {% else %}<div class="notif-empty">اعلانی وجود ندارد.</div>{% endfor %}
+      <div class="notif-foot"><a href="{{ url_for('notifications') }}">مشاهده همه</a>{% if notification_count %}<form method="post" action="{{ url_for('notifications_read') }}" data-ajax data-after="reload"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link">علامت‌گذاری همه به‌عنوان خوانده</button></form>{% endif %}</div>
+    </div>
+  </aside>
+  <main class="main">
+{% endif %}
+{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}
+{% if user %}</main></div>{% endif %}
+<div class="toasts" id="toasts"></div>
+<script src="{{ url_for('static',filename='app.js') }}?v=4"></script>
+<script src="{{ url_for('static',filename='eye.js') }}?v=1" defer></script>
+{% block scripts %}{% endblock %}
+</body></html>

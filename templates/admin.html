@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}مدیریت سایت{% endblock %}
+{% block content %}
+<div class="main-head"><h2>مدیریت کل سایت</h2></div>
+<section class="panel"><div class="split-row"><div><h3 style="margin:0">ثبت‌نام عمومی</h3><p class="muted" style="margin:4px 0 0">اگر بسته باشد فقط مدیر می‌تواند حساب جدید بسازد (کاربران باید از طریق مدیر اضافه شوند).</p></div>
+  <form method="post" action="{{ url_for('admin_registration') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn {{ 'danger' if reg_open else '' }}">{{ 'بستن ثبت‌نام' if reg_open else 'باز کردن ثبت‌نام' }}</button></form></div></section>
+<section class="panel"><h3>ساخت کاربر جدید</h3>
+  <form method="post" action="{{ url_for('admin_create_user') }}" class="inline-form wrap"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input class="input" name="name" placeholder="نام" required><input class="input" type="email" name="email" dir="ltr" placeholder="ایمیل" required>
+    <input class="input" name="password" dir="ltr" placeholder="رمز (خالی = رمز تصادفی)"><button class="btn">ساخت کاربر</button></form></section>
+<section class="panel"><h3>کاربران ({{ users|length|fa }})</h3>
+<div class="table-wrap"><table class="tbl"><tr><th>نام</th><th>ایمیل</th><th>برد</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr>
+{% for u in users %}<tr class="{{ 'dim' if not u['active'] }}"><td>{{ u['name'] }}</td><td dir="ltr">{{ u['email'] }}</td><td>{{ u['board_count']|fa }}</td>
+<td>{% if u['id']==user['id'] %}<b>مدیر کل (شما)</b>{% else %}<form method="post" action="{{ url_for('admin_role',uid=u['id']) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select class="input sm" name="role" onchange="this.form.submit()"><option value="member" {{ 'selected' if u['role']=='member' }}>کاربر عادی</option><option value="admin" {{ 'selected' if u['role']=='admin' }}>مدیر کل</option></select></form>{% endif %}</td>
+<td>{{ 'فعال' if u['active'] else 'غیرفعال' }}</td>
+<td>{% if u['id']!=user['id'] %}<span class="inline-form">
+  <form method="post" action="{{ url_for('admin_active',uid=u['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">{{ 'غیرفعال‌سازی' if u['active'] else 'فعال‌سازی' }}</button></form>
+  <form method="post" action="{{ url_for('admin_reset',uid=u['id']) }}" data-confirm="رمز موقت جدید ساخته شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">ریست رمز</button></form>
+  <form method="post" action="{{ url_for('admin_delete_user',uid=u['id']) }}" data-confirm="این کاربر برای همیشه حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">حذف</button></form></span>{% else %}—{% endif %}</td></tr>{% endfor %}
+</table></div></section>
+<section class="panel"><h3>تمام بردها ({{ boards|length|fa }})</h3>
+<div class="table-wrap"><table class="tbl"><tr><th>عنوان</th><th>مالک</th><th>کارت</th><th>انتقال مالکیت</th><th></th></tr>
+{% for b in boards %}<tr class="{{ 'dim' if b['archived'] }}"><td><a href="{{ url_for('board',board_id=b['id']) }}">{{ b['title'] }}</a>{% if b['archived'] %} <small class="muted">(بایگانی)</small>{% endif %}</td><td>{{ b['owner_name'] }}</td><td>{{ b['task_count']|fa }}</td>
+<td><form method="post" action="{{ url_for('admin_board_owner',bid=b['id']) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select class="input sm" name="owner_id">{% for u in users if u['active'] %}<option value="{{ u['id'] }}" {{ 'selected' if u['id']==b['owner_id'] }}>{{ u['name'] }}</option>{% endfor %}</select><button class="btn ghost sm">انتقال</button></form></td>
+<td><form method="post" action="{{ url_for('delete_board',bid=b['id']) }}" data-confirm="این برد و همهٔ کارت‌هایش حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">حذف</button></form></td></tr>
+{% else %}<tr><td colspan="5" class="muted">بردی وجود ندارد.</td></tr>{% endfor %}
+</table></div></section>
+{% endblock %}

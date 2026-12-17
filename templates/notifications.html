@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% from '_macros.html' import notif_icon %}
+{% block title %}اعلان‌ها{% endblock %}
+{% block content %}
+<div class="main-head"><h2>اعلان‌ها</h2></div>
+<section class="panel flush">
+  {% for n in notifications %}
+  <a class="notif-item {{ 'unseen' if not n['seen'] }}" href="{{ url_for('notification_go',nid=n['id']) }}">{{ notif_icon(n['kind']) }}<div><b>{{ n['title'] or n['message'] }}</b>{% if n['title'] %}<small>{{ n['message'] }}</small>{% endif %}<small>{{ n['created_at']|ago }}</small></div></a>
+  {% else %}<div class="empty">اعلان جدیدی ندارید.</div>{% endfor %}
+</section>
+{% endblock %}

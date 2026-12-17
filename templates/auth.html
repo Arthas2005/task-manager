@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'ورود' if mode=='login' else 'ساخت حساب' }}{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="auth-stack">
+<div class="eye-wrap lg"><pre class="ascii-eye" data-ascii-eye="lg" aria-hidden="true"></pre></div>
+<div class="login-card">
+  <div class="term-tag">// {{ 'ACCESS TERMINAL' if mode=='login' else 'NEW OPERATOR' }}</div>
+  <div class="logo">✓</div>
+  <h1>{{ 'ورود به حساب کاربری' if mode=='login' else 'ساخت حساب جدید' }}</h1>
+  <p class="sub muted">{{ 'به فضای کاری خود وارد شوید' if mode=='login' else 'در چند ثانیه شروع کنید' }}</p>
+  <form method="post" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if mode=='register' %}<div class="field"><label class="lbl">نام</label><input class="input" name="name" required autofocus></div>{% endif %}
+    <div class="field"><label class="lbl">ایمیل</label><input class="input" type="email" name="email" placeholder="name@example.com" dir="ltr" required {{ 'autofocus' if mode=='login' }}></div>
+    <div class="field"><label class="lbl">رمز عبور</label><input class="input" type="password" name="password" placeholder="••••••••" dir="ltr" required minlength="{{ 6 if mode=='register' else 1 }}"></div>
+    <button class="btn" style="width:100%;margin-top:6px">{{ 'ورود' if mode=='login' else 'ساخت حساب' }}</button>
+  </form>
+  {% if mode=='login' %}
+    {% if reg_open %}<p class="muted center">حساب ندارید؟ <a href="{{ url_for('register') }}">ساخت حساب جدید</a></p>{% endif %}
+    <p class="muted center small-note">رمز را فراموش کرده‌اید؟ از مدیر سایت بخواهید رمز موقت بسازد.</p>
+  {% else %}<p class="muted center">حساب دارید؟ <a href="{{ url_for('login') }}">ورود</a></p>{% endif %}
+</div></div></div>
+{% endblock %}

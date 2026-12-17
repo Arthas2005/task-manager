@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}داشبورد{% endblock %}
+{% block content %}
+<div class="main-head"><h2>داشبورد</h2><span class="muted">سلام {{ user['name'] }} 👋 ، {{ boards|length|fa }} تخته فعال دارید</span></div>
+<section class="watch">
+  <div class="eye-wrap md"><pre class="ascii-eye" data-ascii-eye="md" aria-hidden="true"></pre></div>
+  <div class="watch-info">
+    <div class="stat"><b>{{ boards|length|fa }}</b><span>تخته فعال</span></div>
+    <div class="stat"><b>{{ (boards|sum(attribute='task_count'))|fa }}</b><span>کارت در جریان</span></div>
+    <div class="stat"><b>{{ (boards|sum(attribute='member_count'))|fa }}</b><span>عضویت در تخته‌ها</span></div>
+    {% if archived %}<div class="stat"><b>{{ archived|length|fa }}</b><span>بایگانی‌شده</span></div>{% endif %}
+  </div>
+</section>
+<div class="boards">
+  {% for b in boards %}
+  <a class="board-tile" href="{{ url_for('board',board_id=b.id) }}"><div class="cover c-{{ b.color }}"></div><div class="meta">{{ b.title }}<small>{{ b.task_count|fa }} تسک · {{ b.member_count|fa }} نفر</small></div></a>
+  {% endfor %}
+  <button class="board-new" data-open="m-newboard"><span class="plus">+</span>ساخت تخته جدید</button>
+</div>
+{% if archived %}
+<details class="panel" style="margin-top:22px"><summary>بردهای بایگانی‌شده ({{ archived|length|fa }})</summary>
+  <div class="boards" style="margin-top:12px">{% for b in archived %}
+    <div class="board-tile dim"><div class="cover c-{{ b.color }}"></div><div class="meta">{{ b.title }}<small>{{ b.task_count|fa }} تسک</small>
+    <form method="post" action="{{ url_for('archive_board',bid=b.id) }}" style="margin-top:8px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">بازگردانی</button></form></div></div>
+  {% endfor %}</div></details>
+{% endif %}
+
+<div class="overlay" id="m-newboard"><div class="modal">
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="modal-head"><h3>ساخت تخته جدید</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label class="lbl">عنوان تخته</label><input class="input" name="title" placeholder="مثلاً: وب‌سایت شرکت" required></div>
+    <div class="field"><label class="lbl">رنگ کاور</label>
+      <div class="chips">{% for c in BOARD_COLORS %}<label class="chip swatch"><input type="radio" name="color" value="{{ c }}" {{ 'checked' if loop.first }}><i class="sw c-{{ c }}"></i></label>{% endfor %}</div></div>
+  </div>
+  <div class="modal-foot"><button type="button" class="btn ghost" data-close>انصراف</button><button class="btn">ساخت تخته</button></div>
+  </form>
+</div></div>
+{% endblock %}

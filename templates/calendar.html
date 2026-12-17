@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}تقویم{% endblock %}
+{% block content %}
+<div class="main-head">
+  <h2>تقویم · {{ FA_MONTHS[m-1] }} {{ y|fa }}</h2>
+  <div class="head-tools">
+    <a class="btn ghost sm" href="{{ url_for('calendar_view',y=prev[0],m=prev[1],mine=1 if mine) }}">‹ ماه قبل</a>
+    {% if not is_now %}<a class="btn ghost sm" href="{{ url_for('calendar_view',mine=1 if mine) }}">امروز</a>{% endif %}
+    <a class="btn ghost sm" href="{{ url_for('calendar_view',y=next[0],m=next[1],mine=1 if mine) }}">ماه بعد ›</a>
+    <a class="chip {{ 'on' if mine }}" href="{{ url_for('calendar_view',y=y,m=m,mine=None if mine else 1) }}">فقط تسک‌های من</a>
+  </div>
+</div>
+<div class="cal-wrap"><div class="cal">
+  {% for d in FA_WEEK %}<div class="cal-h">{{ d }}</div>{% endfor %}
+  {% for c in cells %}
+  <div class="cal-cell {{ 'out' if not c.in_month }} {{ 'today' if c.today }}">
+    <span class="cal-d">{{ c.jday|fa }}</span>
+    {% for t in c.tasks[:3] %}<a class="cal-task {{ PRIO_CLASS[t.priority] }} {{ 'is-done' if t.status=='done' }}" href="{{ url_for('board',board_id=t.board_id,task=t.id) }}" title="{{ t.board_title }}">{{ t.title }}</a>{% endfor %}
+    {% if c.tasks|length>3 %}<small class="muted">+{{ (c.tasks|length-3)|fa }} مورد دیگر</small>{% endif %}
+  </div>
+  {% endfor %}
+</div></div>
+<div class="legend">فقط کارت‌هایی که ددلاین دارند و بایگانی نشده‌اند نمایش داده می‌شوند. رنگ هر کارت نشان‌دهندهٔ اولویت آن است.</div>
+{% endblock %}

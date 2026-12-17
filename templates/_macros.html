@@ -1,0 +1,22 @@
+{% macro avatar(name,id,cls='') %}<span class="avatar a{{ ((id or 0)%4)+1 }} {{ cls }}" title="{{ name }}">{{ (name or '؟')[:1] }}</span>{% endmacro %}
+
+{% macro notif_icon(kind) %}
+{% set m={'overdue':('!','danger'),'due_today':('!','danger'),'due_tomorrow':('!','danger'),'due_2days':('⏰','warn'),'comment':('💬','primary'),'done':('✓','ok'),'assigned':('👤','primary'),'invite':('👥','primary')} %}
+{% set k=m.get(kind,('🔔','primary')) %}<span class="ic ic-{{ k[1] }}">{{ k[0] }}</span>
+{% endmacro %}
+
+{% macro task_card(t) %}
+<article class="task-card" tabindex="0" data-id="{{ t.id }}" data-drag="{{ 1 if t.can_drag else 0 }}" data-assignee="{{ t.assigned_to or '' }}" data-priority="{{ t.priority }}" data-labels=",{% for l in t.labels %}{{ l.id }},{% endfor %}" data-search="{{ (t.title ~ ' ' ~ (t.description or ''))|lower }}">
+  {% if t.labels %}<div class="lbls">{% for l in t.labels %}<span title="{{ l.name }}" style="background:{{ l.color }}">{{ l.name }}</span>{% endfor %}</div>{% endif %}
+  <div class="title">{{ t.title }}</div>
+  <span class="badge {{ PRIO_CLASS[t.priority] }}">{{ PRIORITIES[t.priority] }}</span>
+  {% if t.chk_total or t.n_com or t.n_att %}<div class="mini">
+    {% if t.chk_total %}<span class="{{ 'ok' if t.chk_done==t.chk_total }}">☑ {{ t.chk_done|fa }}/{{ t.chk_total|fa }}</span>{% endif %}
+    {% if t.n_com %}<span>💬 {{ t.n_com|fa }}</span>{% endif %}{% if t.n_att %}<span>📎 {{ t.n_att|fa }}</span>{% endif %}
+  </div>{% endif %}
+  <div class="row">
+    {% if t.deadline %}<span class="due {{ t|due_class }}">{{ '✓' if t.status=='done' else '📅' }} {{ t.deadline|jdate }}</span>{% else %}<span></span>{% endif %}
+    {% if t.assigned_to %}{{ avatar(t.assignee_name,t.assigned_to) }}{% endif %}
+  </div>
+</article>
+{% endmacro %}

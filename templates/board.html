@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import avatar, task_card %}
+{% block title %}{{ board.title }}{% endblock %}
+{% block content %}
+<div class="main-head">
+  <div><h2>{{ board.title }}</h2><small class="muted">تخته کانبان · <span id="total-count">{{ total|fa }}</span> تسک</small></div>
+  <div class="head-tools">
+    <div class="avs">{% for m in members[:5] %}{{ avatar(m.name,m.id) }}{% endfor %}{% if members|length>5 %}<span class="avatar more">+{{ (members|length-5)|fa }}</span>{% endif %}</div>
+    <button class="btn ghost sm" data-open="m-members">{{ '+ دعوت عضو' if can_manage else '👥 اعضا' }}</button>
+    <button class="btn ghost sm" data-open="m-activity">🕘 فعالیت‌ها</button>
+    {% if can_manage %}
+    <button class="btn ghost sm" data-open="m-labels">🏷 برچسب‌ها</button>
+    <button class="btn ghost sm" data-open="m-archive">🗄 بایگانی{% if archived %} ({{ archived|length|fa }}){% endif %}</button>
+    <button class="icon-btn" data-open="m-board" title="تنظیمات برد" aria-label="تنظیمات برد">⚙️</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="filters">
+  <input class="input" id="f-q" type="search" placeholder="🔍 جست‌وجوی کارت...">
+  <select class="input" id="f-assignee"><option value="">همه اعضا</option>{% for m in members %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select>
+  <select class="input" id="f-priority"><option value="">همه اولویت‌ها</option>{% for k,v in PRIORITIES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+  {% if labels %}<select class="input" id="f-label"><option value="">همه برچسب‌ها</option>{% for l in labels %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn ghost sm" id="f-clear" hidden>پاک‌کردن فیلتر</button>
+</div>
+
+<div class="kanban-wrap"><div class="kanban" id="kanban" data-board="{{ board.id }}">
+  {% for s,name in STATUS_NAMES.items() %}
+  <div class="col" data-status="{{ s }}">
+    <div class="col-head"><div class="t">{{ name }} <span class="count">{{ columns[s]|length|fa }}</span></div>
+      {% if can_manage %}<button class="add-btn" data-open="m-create" data-status="{{ s }}" title="افزودن تسک" aria-label="افزودن تسک">+</button>{% endif %}</div>
+    <div class="dropzone" data-status="{{ s }}">
+      {% for t in columns[s] %}{{ task_card(t) }}{% endfor %}
+      <div class="empty-column">کارتی نیست</div>
+    </div>
+  </div>
+  {% endfor %}
+</div></div>
+<div class="legend">کارت‌ها را بکشید و در ستون دیگر رها کنید (روی موبایل: انگشت را روی کارت نگه دارید). برای دیدن جزئیات روی کارت کلیک کنید.</div>
+
+<!-- جزئیات تسک (با JS پر می‌شود) -->
+<div class="overlay" id="m-task"><div class="modal wide"></div></div>
+
+{% if can_manage %}
+<!-- ساخت تسک -->
+<div class="overlay" id="m-create"><div class="modal">
+  <form method="post" action="{{ url_for('create_task',bid=board.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="todo">
+  <div class="modal-head"><h3>ساخت تسک جدید <small class="muted" id="create-col"></small></h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label class="lbl">عنوان تسک</label><input class="input" name="title" placeholder="مثلاً: طراحی صفحه ورود" required maxlength="200"></div>
+    <div class="field"><label class="lbl">توضیحات</label><textarea class="input" name="description" rows="3" placeholder="جزئیات تسک..."></textarea></div>
+    <div class="field"><label class="lbl">فرد مسئول</label>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="assigned_to" value="" checked>بدون مسئول</label>
+        {% for m in members %}<label class="chip"><input type="radio" name="assigned_to" value="{{ m.id }}">{{ avatar(m.name,m.id) }}{{ m.name.split()[0] }}</label>{% endfor %}
+      </div></div>
+    <div class="field"><label class="lbl">تاریخ ددلاین</label><input class="input jdate" name="deadline" placeholder="۱۴۰۵/۰۷/۲۵" autocomplete="off"></div>
+    <div class="field"><label class="lbl">اولویت</label>
+      <div class="seg">{% for k,v in PRIORITIES.items() %}<label class="chip {{ PRIO_CLASS[k] }}"><input type="radio" name="priority" value="{{ k }}" {{ 'checked' if k=='normal' }}>{{ v }}</label>{% endfor %}</div></div>
+    {% if labels %}<div class="field"><label class="lbl">برچسب‌ها</label>
+      <div class="chips">{% for l in labels %}<label class="chip"><input type="checkbox" name="labels" value="{{ l.id }}"><i class="sw-dot" style="background:{{ l.color }}"></i>{{ l.name }}</label>{% endfor %}</div></div>{% endif %}
+  </div>
+  <div class="modal-foot"><button type="button" class="btn ghost" data-close>انصراف</button><button class="btn">ساخت تسک</button></div>
+  </form>
+</div></div>
+
+<!-- برچسب‌ها -->
+<div class="overlay" id="m-labels"><div class="modal">
+  <div class="modal-head"><h3>برچسب‌های برد</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    <form method="post" action="{{ url_for('add_label',bid=board.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="input" name="name" placeholder="نام برچسب، مثلاً فوری" required><input type="color" name="color" value="#4f86c6" class="colorpick"><button class="btn sm">ساخت</button></form>
+    <div class="section-title">برچسب‌های موجود</div>
+    {% for l in labels %}
+    <div class="inline-form row-gap">
+      <form method="post" action="{{ url_for('update_label',lid=l.id) }}" class="inline-form grow"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input" name="name" value="{{ l.name }}" required><input type="color" name="color" value="{{ l.color }}" class="colorpick"><button class="btn ghost sm">ذخیره</button></form>
+      <form method="post" action="{{ url_for('delete_label',lid=l.id) }}" data-confirm="این برچسب از همه کارت‌ها حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">حذف</button></form>
+    </div>
+    {% else %}<p class="muted">هنوز برچسبی نساخته‌اید.</p>{% endfor %}
+  </div>
+</div></div>
+
+<!-- بایگانی -->
+<div class="overlay" id="m-archive"><div class="modal">
+  <div class="modal-head"><h3>کارت‌های بایگانی‌شده</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    {% for t in archived %}
+    <div class="member-row"><span>{{ t.title }}<small class="muted" style="display:block">{{ STATUS_NAMES[t.status] }}</small></span>
+      <span class="inline-form"><form method="post" action="{{ url_for('archive_task',tid=t.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost sm">بازگردانی</button></form>
+      <form method="post" action="{{ url_for('delete_task',tid=t.id) }}" data-confirm="کارت برای همیشه حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">حذف</button></form></span></div>
+    {% else %}<p class="muted">کارت بایگانی‌شده‌ای وجود ندارد.</p>{% endfor %}
+  </div>
+</div></div>
+
+<!-- تنظیمات برد -->
+<div class="overlay" id="m-board"><div class="modal">
+  <form method="post" action="{{ url_for('edit_board',bid=board.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="modal-head"><h3>تنظیمات برد</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label class="lbl">نام برد</label><input class="input" name="title" value="{{ board.title }}" required></div>
+    <div class="field"><label class="lbl">رنگ کاور</label><div class="chips">{% for c in BOARD_COLORS %}<label class="chip swatch"><input type="radio" name="color" value="{{ c }}" {{ 'checked' if c==board.color }}><i class="sw c-{{ c }}"></i></label>{% endfor %}</div></div>
+  </div>
+  <div class="modal-foot"><button class="btn">ذخیره</button></div>
+  </form>
+  <div class="modal-foot split">
+    <form method="post" action="{{ url_for('archive_board',bid=board.id) }}" data-confirm="برد بایگانی شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">🗄 بایگانی برد</button></form>
+    <form method="post" action="{{ url_for('delete_board',bid=board.id) }}" data-confirm="تمام برد و کارت‌های آن برای همیشه حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger">🗑 حذف برد</button></form>
+  </div>
+</div></div>
+{% endif %}
+
+<!-- اعضا -->
+<div class="overlay" id="m-members"><div class="modal">
+  <div class="modal-head"><h3>اعضای برد ({{ members|length|fa }})</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">
+    {% if can_manage %}<form method="post" action="{{ url_for('add_member',bid=board.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="input" type="email" name="email" dir="ltr" placeholder="ایمیل کاربر ثبت‌نام‌شده" required><button class="btn sm">دعوت</button></form><div style="height:10px"></div>{% endif %}
+    {% for m in members %}
+    <div class="member-row"><span class="who">{{ avatar(m.name,m.id) }}<span>{{ m.name }}<small class="muted" style="display:block">{{ m.email }}</small></span></span>
+      {% if m.id==board.owner_id %}<b class="badge p-med">مالک</b>
+      {% elif can_manage %}<span class="inline-form">
+        <form method="post" action="{{ url_for('member_role',bid=board.id,uid=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select class="input sm" name="role" onchange="this.form.submit()"><option value="member" {{ 'selected' if m.role=='member' }}>عضو</option><option value="admin" {{ 'selected' if m.role=='admin' }}>مدیر برد</option></select></form>
+        <form method="post" action="{{ url_for('remove_member',bid=board.id,uid=m.id) }}" data-confirm="این عضو از برد حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm">حذف</button></form></span>
+      {% else %}<span class="badge p-low">{{ 'مدیر برد' if m.role=='admin' else 'عضو' }}</span>{% endif %}
+    </div>{% endfor %}
+  </div>
+  {% if user['id']!=board.owner_id %}<div class="modal-foot"><form method="post" action="{{ url_for('leave_board',bid=board.id) }}" data-confirm="از این برد خارج می‌شوید؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger">ترک برد</button></form></div>{% endif %}
+</div></div>
+
+<!-- فعالیت‌ها -->
+<div class="overlay" id="m-activity"><div class="modal">
+  <div class="modal-head"><h3>فعالیت‌های اخیر</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+  <div class="modal-body">{% for a in activities %}<p class="activity"><b>{{ a.name or 'کاربر حذف‌شده' }}</b> {{ a.message }}<small>{{ a.created_at|ago }}</small></p>{% else %}<p class="muted">هنوز فعالیتی ثبت نشده است.</p>{% endfor %}</div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>window.OPEN_TASK={{ open_task or 'null' }};</script><script src="{{ url_for('static',filename='board.js') }}?v=3"></script>{% endblock %}

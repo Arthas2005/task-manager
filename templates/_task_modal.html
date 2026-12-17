@@ -1,0 +1,76 @@
+{% from '_macros.html' import avatar %}
+<div class="task-modal" data-task-id="{{ t.id }}">
+<div class="modal-head"><h3>{{ t.title }}</h3><button class="icon-btn" data-close aria-label="بستن">✕</button></div>
+<div class="modal-body">
+  <div class="pane-view">
+    <div class="badge-row">
+      <span class="badge {{ PRIO_CLASS[t.priority] }}">{{ PRIORITIES[t.priority] }}</span>
+      {% if t.deadline %}<span class="badge due-b {{ t|due_class }}">📅 ددلاین: {{ t.deadline|jdate }}</span>{% endif %}
+      <span class="badge neutral">در: {{ STATUS_NAMES[t.status] }}</span>
+    </div>
+    <div class="field"><label class="lbl">مسئول</label>{% if t.assigned_to %}<span class="chip static">{{ avatar(t.assignee_name,t.assigned_to) }}{{ t.assignee_name }}</span>{% else %}<span class="muted">بدون مسئول</span>{% endif %}</div>
+    <div class="field"><label class="lbl">توضیحات</label><div class="desc">{% if t.description %}{{ t.description }}{% else %}<span class="muted">توضیحی ثبت نشده است.</span>{% endif %}</div></div>
+    {% if can_edit and not can_manage %}<form method="post" action="{{ url_for('update_task',tid=t.id) }}" data-ajax data-after="modal" class="field"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="lbl">تغییر وضعیت</label><div class="seg">{% for s,n in STATUS_NAMES.items() %}<button name="status" value="{{ s }}" class="chip {{ 'on' if t.status==s }}">{{ n }}</button>{% endfor %}</div></form>{% endif %}
+  </div>
+
+  {% if can_manage %}
+  <form class="pane-edit" method="post" action="{{ url_for('update_task',tid=t.id) }}" data-ajax data-after="modal-edit">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label class="lbl">عنوان</label><input class="input" name="title" value="{{ t.title }}" required maxlength="200"></div>
+    <div class="field"><label class="lbl">توضیحات</label><textarea class="input" name="description" rows="3">{{ t.description or '' }}</textarea></div>
+    <div class="field"><label class="lbl">وضعیت</label><div class="seg">{% for s,n in STATUS_NAMES.items() %}<label class="chip"><input type="radio" name="status" value="{{ s }}" {{ 'checked' if t.status==s }}>{{ n }}</label>{% endfor %}</div></div>
+    <div class="field"><label class="lbl">اولویت</label><div class="seg">{% for k,v in PRIORITIES.items() %}<label class="chip {{ PRIO_CLASS[k] }}"><input type="radio" name="priority" value="{{ k }}" {{ 'checked' if t.priority==k }}>{{ v }}</label>{% endfor %}</div></div>
+    <div class="field"><label class="lbl">فرد مسئول</label><div class="chips">
+      <label class="chip"><input type="radio" name="assigned_to" value="" {{ 'checked' if not t.assigned_to }}>بدون مسئول</label>
+      {% for m in members %}<label class="chip"><input type="radio" name="assigned_to" value="{{ m.id }}" {{ 'checked' if t.assigned_to==m.id }}>{{ avatar(m.name,m.id) }}{{ m.name.split()[0] }}</label>{% endfor %}</div></div>
+    <div class="field"><label class="lbl">تاریخ ددلاین</label><input class="input jdate" name="deadline" value="{{ t.deadline|jinput }}" placeholder="۱۴۰۵/۰۷/۲۵" autocomplete="off"></div>
+    <div class="edit-actions"><button class="btn">ذخیره تغییرات</button><button type="button" class="btn ghost" data-toggle-edit>انصراف</button></div>
+  </form>
+  {% endif %}
+
+  {% if labels %}<div class="field"><label class="lbl">برچسب‌ها</label><div class="chips">
+    {% for l in labels %}
+      {% if can_manage %}<form method="post" action="{{ url_for('toggle_label',tid=t.id) }}" data-ajax data-after="modal"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="label_id" value="{{ l.id }}"><button class="chip {{ 'on' if l.id in sel_labels }}"><i class="sw-dot" style="background:{{ l.color }}"></i>{{ l.name }}</button></form>
+      {% elif l.id in sel_labels %}<span class="chip on static"><i class="sw-dot" style="background:{{ l.color }}"></i>{{ l.name }}</span>{% endif %}
+    {% endfor %}</div></div>{% endif %}
+
+  {% set total=checks|length %}{% set dn=checks|selectattr('done')|list|length %}
+  <div class="field"><label class="lbl">چک‌لیست {% if total %}<span class="muted">({{ dn|fa }}/{{ total|fa }})</span>{% endif %}</label>
+    {% if total %}<div class="progress"><i style="width:{{ (dn*100//total) }}%"></i></div>{% endif %}
+    {% for i in checks %}
+    <div class="checkline">
+      <form method="post" action="{{ url_for('toggle_check',item_id=i.id) }}" data-ajax data-after="modal"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="check {{ 'checked' if i.done }}" {{ 'disabled' if not can_edit }}>{{ '✓' if i.done else '' }}</button></form>
+      <span class="{{ 'strike' if i.done }}">{{ i.text }}</span>
+      {% if can_manage %}<form method="post" action="{{ url_for('delete_check',item_id=i.id) }}" data-ajax data-after="modal"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="x" title="حذف" aria-label="حذف">✕</button></form>{% endif %}
+    </div>{% endfor %}
+    {% if can_manage %}<form method="post" action="{{ url_for('add_check',tid=t.id) }}" data-ajax data-after="modal" class="inline-form" style="margin-top:8px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input class="input" name="text" placeholder="مورد جدید چک‌لیست ↵" autocomplete="off" required><button class="btn ghost sm">افزودن</button></form>{% endif %}
+  </div>
+
+  <div class="field"><label class="lbl">فایل‌های پیوست</label>
+    {% if can_edit %}<div class="upload" id="dropzone" data-url="{{ url_for('upload_attachment',tid=t.id) }}" tabindex="0">⬆ آپلود فایل (کشیدن و رها کردن یا انتخاب)</div><input type="file" id="file-input" multiple hidden>{% endif %}
+    <div class="atts">{% for a in attachments %}
+      {% set ext=a.stored_name.rsplit('.',1)[-1] %}
+      <div class="att">{% if ext in IMG_EXT %}<a href="{{ url_for('download_attachment',aid=a.id) }}" title="دانلود"><img src="{{ url_for('download_attachment',aid=a.id,inline=1) }}" alt="{{ a.filename }}" loading="lazy"></a>{% else %}<span class="fileic">📎</span>{% endif %}
+        <div class="meta"><a href="{{ url_for('download_attachment',aid=a.id) }}">{{ a.filename }}</a><small class="muted">{{ a.uname }} · {{ a.created_at|ago }}</small></div>
+        {% if a.user_id==uid or can_manage %}<form method="post" action="{{ url_for('delete_attachment',aid=a.id) }}" data-ajax data-after="modal" data-confirm="این فایل حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="x" title="حذف" aria-label="حذف">✕</button></form>{% endif %}</div>
+    {% endfor %}</div>
+  </div>
+
+  <div class="section-title">کامنت‌ها ({{ comments|length|fa }})</div>
+  {% for c in comments %}
+  <div class="comment">{{ avatar(c.name,c.user_id) }}<div class="bub"><b>{{ c.name }}</b><small>{{ c.created_at|ago }}</small>
+    {% if c.user_id==uid or can_manage %}<form method="post" action="{{ url_for('delete_comment',cid=c.id) }}" data-ajax data-after="modal" data-confirm="کامنت حذف شود؟" class="cdel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="x" aria-label="حذف کامنت">✕</button></form>{% endif %}
+    <div class="ctext">{{ c.body }}</div></div></div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('add_comment',tid=t.id) }}" data-ajax data-after="modal"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input class="input" name="body" placeholder="نوشتن کامنت... ↵" autocomplete="off" maxlength="2000" required></form>
+</div>
+{% if can_manage %}
+<div class="modal-foot split">
+  <span class="inline-form">
+    <form method="post" action="{{ url_for('delete_task',tid=t.id) }}" data-ajax data-after="reload" data-confirm="کارت حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger">🗑 حذف</button></form>
+    <form method="post" action="{{ url_for('archive_task',tid=t.id) }}" data-ajax data-after="reload"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ghost">🗄 بایگانی</button></form>
+  </span>
+  <button class="btn ghost" data-toggle-edit>✏️ ویرایش</button>
+</div>
+{% endif %}
+</div>
